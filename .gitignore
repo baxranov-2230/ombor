@@ -1,0 +1,26 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+
+# Muhit — .env.example nusxa olinadi, .env esa hech qachon commit qilinmaydi
+.env
+.env.local
+backend/.env
+
+# Node
+node_modules/
+dist/
+.vite/
+
+# Yuklangan fayllar (tovar rasmlari, bannerlar)
+backend/uploads/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store

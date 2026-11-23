@@ -1,0 +1,98 @@
+# OMBOR POS — to'liq stack: db, backend, frontend va nginx.
+#
+# Ishga tushirish:
+#   docker compose up -d --build
+#
+# Sayt:    http://localhost:8081/        (nginx orqali)
+# API:     http://localhost:8081/rest/api/v1
+# Swagger: http://localhost:8003/docs   (backendga to'g'ridan)
+# Postgres (host):  localhost:5435
+#
+# 80 va 8080 portlar bu mashinada band (epmos_v2_nginx, royd_nginx), shuning uchun Ombor 8081 da
+# turadi. Portni o'zgartirish kerak bo'lsa — faqat quyidagi `nginx.ports`.
+name: ombor-pos
+
+services:
+  # --- Ma'lumotlar bazasi ---------------------------------------------------
+  db:
+    image: postgres:16-alpine
+    container_name: ombor_db
+    restart: "no"
+    volumes:
+      - ombor_pg_data:/var/lib/postgresql/data
+    env_file:
+      - ./backend/.env
+    ports:
+      # Host tomonda 5435 — mashinadagi boshqa loyihalarning Postgres'lari
+      # (5432, 5433, 5434) bilan to'qnashmasligi uchun.
+      - "5435:5432"
+    networks:
+      - ombor_network
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # --- Backend (FastAPI) ----------------------------------------------------
+  backend:
+    build:
+      context: ./backend
+    container_name: ombor_backend
+    restart: "no"
+    volumes:
+      - ./backend:/app
+    env_file:
+      - ./backend/.env
+    ports:
+      # Swagger/debug uchun to'g'ridan kirish. Oddiy ish nginx orqali boradi.
+      - "8003:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks:
+      - ombor_network
+    # Migratsiya har doim ishga tushishdan oldin qo'llanadi: konteyner
+    # ko'tarilgach baza sxemasi kod bilan mos bo'lishi kafolatlanadi.
+    # Boshlang'ich ma'lumot (rejalar, demo do'kon) kerak bo'lsa qo'lda:
+    #   docker exec ombor_backend python scripts/seed.py
+    command: >
+      sh -c "alembic upgrade head &&
+             uvicorn app.main:app --host 0.0.0.0 --port 8000 --proxy-headers"
+
+  # --- Frontend (Vite build → statik fayllar) -------------------------------
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        # Build vaqtida bakerlanadi: brauzer API'ni nginx orqali chaqiradi.
+        VITE_API_URL: /rest/api/v1
+    container_name: ombor_frontend
+    restart: "no"
+    networks:
+      - ombor_network
+
+  # --- Nginx (bitta kirish nuqtasi) -----------------------------------------
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: ombor_nginx
+    restart: "no"
+    ports:
+      # Host tomonda 8081: 80 va 8080 portlarni bu mashinada boshqa loyihalar
+      # (epmos, royd) egallagan. Konteyner ichida baribir 80 —
+      # nginx konfiguratsiyasi o'zgarmaydi.
+      - "8081:80"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      - backend
+      - frontend
+    networks:
+      - ombor_network
+
+volumes:
+  ombor_pg_data:
+
+networks:
+  ombor_network:
+    driver: bridge

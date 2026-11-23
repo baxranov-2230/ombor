@@ -1,0 +1,34 @@
+# --- Web framework ---
+fastapi[all]
+uvicorn[standard]
+
+# --- Ma'lumotlar bazasi ---
+sqlalchemy
+asyncpg
+alembic
+# Alembic migratsiyalari sinxron drayverda ishlaydi (env.py da async engine
+# ishlatilsa ham, ba'zi offline rejimlar uchun kerak bo'ladi).
+psycopg2-binary
+
+# --- Sozlamalar ---
+pydantic-settings
+
+# --- Xavfsizlik ---
+# JWT: access/refresh tokenlar.
+python-jose[cryptography]
+# Parol hash: argon2 — bugungi kunda tavsiya etilgan algoritm.
+passlib[argon2]
+argon2-cffi
+python-multipart
+
+# --- Fayllar ---
+# Excel import/eksport (tovarlar ro'yxati).
+openpyxl
+# Tovar rasmlarini qayta o'lchamlash — original 4 MB rasm katalogda
+# kerak emas, thumbnail yetarli.
+pillow
+
+# --- Boshqa ---
+httpx
+# Shtrix-kod generatsiyasi (EAN-13 / Code128 yorliqlar uchun).
+python-barcode

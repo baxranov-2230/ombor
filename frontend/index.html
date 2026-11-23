@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="uz">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0B0E14" />
+    <meta name="description" content="Ombor POS — kassa va ombor tizimi" />
+    <title>Ombor POS</title>
+    <script>
+      // Mavzuni BIRINCHI chizishdan oldin qo'llaymiz. Aks holda qorong'u
+      // interfeys bir lahza oq bo'lib chaqnaydi — kassada bu ayniqsa
+      // bezovta qiladi, chunki dastur kun bo'yi ochiq turadi.
+      (function () {
+        try {
+          var t = localStorage.getItem('ombor_theme') || 'dark';
+          if (t === 'system') {
+            t = window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark';
+          }
+          document.documentElement.setAttribute('data-theme', t);
+          document.documentElement.style.background =
+            t === 'light' ? '#F5F6F8' : t === 'midnight' ? '#000000' : '#0B0E14';
+        } catch (e) {
+          /* privat rejim — standart qorong'u qoladi */
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
