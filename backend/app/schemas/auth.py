@@ -112,6 +112,8 @@ class CurrentUser(BaseModel):
     email: Optional[str] = None
     phone: Optional[str] = None
     is_owner: bool
+    # Asosiy admin — quyi do'konlarni yaratadi va boshqaradi.
+    is_superadmin: bool = False
     role_title: Optional[str] = None
     language: str
     theme: str
@@ -138,8 +140,22 @@ class StoreBrief(BaseModel):
     plan_expires_at: Optional[date] = None
     is_premium: bool
     shop_enabled: bool
+    # Do'kon turi va unga mos o'lchov birliklari — tovar formasi shu
+    # ro'yxatdan tanlaydi.
+    store_type: str = "general"
+    store_type_label: Optional[str] = None
+    parent_id: Optional[int] = None
+    units: list["UnitOut"] = Field(default_factory=list)
 
     model_config = {"from_attributes": True}
 
 
+class UnitOut(BaseModel):
+    code: str
+    label_uz: str
+    label_ru: str
+    fractional: bool = False
+
+
+StoreBrief.model_rebuild()
 CurrentUser.model_rebuild()

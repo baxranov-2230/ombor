@@ -34,6 +34,8 @@ const TeamPage = lazy(() => import('../pages/TeamPage'));
 const SettingsPage = lazy(() => import('../pages/SettingsPage'));
 const LabelsPage = lazy(() => import('../pages/LabelsPage'));
 const ImportPage = lazy(() => import('../pages/ImportPage'));
+const StoresPage = lazy(() => import('../pages/StoresPage'));
+const PaymentsPage = lazy(() => import('../pages/PaymentsPage'));
 const NotFoundPage = lazy(() => import('../pages/NotFoundPage'));
 
 /** Lazy sahifalarni yuklash indikatori bilan o'raydi. */
@@ -91,6 +93,15 @@ const router = createBrowserRouter([
           { path: 'import', element: guarded(<ImportPage />, 'can_add_product', 'can_manage_products') },
           { path: 'team', element: guarded(<TeamPage />, 'can_manage_users') },
           { path: 'settings', element: <SettingsPage /> },
+          // Faqat asosiy admin: do'konlar va to'lovlar.
+          {
+            path: 'stores',
+            element: <RequirePermission superadmin><StoresPage /></RequirePermission>,
+          },
+          {
+            path: 'payments',
+            element: <RequirePermission superadmin><PaymentsPage /></RequirePermission>,
+          },
           { path: '404', element: <NotFoundPage /> },
         ],
       },

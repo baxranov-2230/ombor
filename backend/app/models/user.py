@@ -57,6 +57,11 @@ class User(Base, TimestampMixin):
     access_key: Mapped[Optional[str]] = mapped_column(String(32), unique=True, index=True)
 
     is_owner: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    # Asosiy admin: quyi do'konlarni yaratadi va boshqaradi. O'z do'koni
+    # (asosiy do'kon) ham bor — u yerda oddiy ega kabi ishlaydi.
+    is_superadmin: Mapped[bool] = mapped_column(
+        Boolean, default=False, server_default="false", nullable=False
+    )
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
 
     # --- Ruxsatlar ---

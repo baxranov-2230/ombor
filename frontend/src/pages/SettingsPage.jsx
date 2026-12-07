@@ -42,7 +42,10 @@ export default function SettingsPage() {
   const lang = useUiStore((s) => s.lang);
   const setLang = useUiStore((s) => s.setLang);
 
-  const [tab, setTab] = useState(0);
+  // Admin xizmat do'konining sozlamalarini ko'rmaydi — faqat profil va
+  // ko'rinish.
+  const isAdmin = Boolean(user?.is_superadmin);
+  const [tab, setTab] = useState(isAdmin ? 1 : 0);
   const [storeForm, setStoreForm] = useState(null);
   const [profileForm, setProfileForm] = useState({ full_name: '', phone: '' });
   const [passwords, setPasswords] = useState({ current: '', next: '' });
@@ -100,12 +103,12 @@ export default function SettingsPage() {
 
   return (
     <Box>
-      <PageHeader title={t('nav.settings')} subtitle={store?.name} />
+      <PageHeader title={t('nav.settings')} subtitle={isAdmin ? user?.email : store?.name} />
 
       <Tabs value={tab} onChange={(_, v) => setTab(v)} sx={{ mb: 2.5, borderBottom: `1px solid ${c.border}` }}>
-        <Tab label={t('settings.store')} />
-        <Tab label={t('settings.profile')} />
-        <Tab label={t('settings.appearance')} />
+        {!isAdmin && <Tab value={0} label={t('settings.store')} />}
+        <Tab value={1} label={t('settings.profile')} />
+        <Tab value={2} label={t('settings.appearance')} />
       </Tabs>
 
       {/* --- Do'kon --- */}

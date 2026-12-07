@@ -200,4 +200,19 @@ export const importApi = {
   },
 };
 
+// --- Asosiy admin: quyi do'konlar ---
+export const adminApi = {
+  storeTypes: () => unwrap(api.get('/admin/store-types')),
+  summary: () => unwrap(api.get('/admin/summary')),
+  stores: () => unwrap(api.get('/admin/stores')),
+  createStore: (data) => unwrap(api.post('/admin/stores', data)),
+  updateStore: (id, data) => unwrap(api.patch(`/admin/stores/${id}`, data)),
+  // O'chirish tasdig'i: do'kon nomi aynan yozilishi kerak.
+  deleteStore: (id, confirm) =>
+    unwrap(api.delete(`/admin/stores/${id}`, { params: { confirm } })),
+  payments: (params) => unwrap(api.get('/admin/payments', { params })),
+  addPayment: (storeId, data) => unwrap(api.post(`/admin/stores/${storeId}/payments`, data)),
+  cancelPayment: (id) => unwrap(api.post(`/admin/payments/${id}/cancel`)),
+};
+
 export { default as api, errorMessage, tokenStore, deviceUid } from './client';

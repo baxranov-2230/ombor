@@ -69,6 +69,10 @@ const useAuthStore = create((set, get) => ({
   can(code) {
     const { user } = get();
     if (!user) return false;
+    // Asosiy admin kassa va ombor bilan ishlamaydi — uning paneli
+    // alohida (Do'konlar, To'lovlar). Shu bilan barcha do'kon bo'limlari
+    // unga yopiladi.
+    if (user.is_superadmin) return false;
     if (user.is_owner) return true;
     return Boolean(user.permissions?.[code]);
   },

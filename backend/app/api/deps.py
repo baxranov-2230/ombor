@@ -93,6 +93,19 @@ async def get_current_owner(user: CurrentUser) -> User:
 CurrentOwner = Annotated[User, Depends(get_current_owner)]
 
 
+async def get_current_superadmin(user: CurrentUser) -> User:
+    """Asosiy admin: quyi do'konlarni yaratish va boshqarish."""
+    if not user.is_superadmin:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Bu amalni faqat asosiy admin bajara oladi",
+        )
+    return user
+
+
+CurrentSuperadmin = Annotated[User, Depends(get_current_superadmin)]
+
+
 async def get_store_id(user: CurrentUser) -> int:
     """
     Joriy do'kon identifikatori.

@@ -17,6 +17,10 @@ import TopBar from '../components/common/TopBar';
 import useAuthStore from '../store/authStore';
 import useUiStore from '../store/uiStore';
 
+// Asosiy admin ochishi mumkin bo'lgan bo'limlar. Qolgani (kassa,
+// tovarlar, hisobotlar) — do'kon egasi va xodimlar uchun.
+export const ADMIN_PATHS = ['/stores', '/payments', '/settings', '/404'];
+
 export default function AppLayout() {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('md'));
@@ -33,6 +37,10 @@ export default function AppLayout() {
   }, [location.pathname, closeNav]);
 
   if (loading) return <LoadingScreen />;
+
+  if (user?.is_superadmin && !ADMIN_PATHS.some((p) => location.pathname.startsWith(p))) {
+    return <Navigate to="/stores" replace />;
+  }
 
   if (!user) {
     // Qayerga kirmoqchi bo'lganini eslab qolamiz: kirgandan keyin

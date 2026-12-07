@@ -42,6 +42,8 @@ import {
   VpnKeyOutlined,
   WarehouseOutlined,
   DeleteSweepOutlined,
+  StorefrontOutlined,
+  PaymentsOutlined,
 } from '@mui/icons-material';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -95,6 +97,21 @@ const GROUPS = [
   },
 ];
 
+// Asosiy admin menyusi — boshqa hech narsa ko'rinmaydi.
+const ADMIN_GROUPS = [
+  {
+    titleKey: 'nav.groupAdmin',
+    items: [
+      { to: '/stores', key: 'stores', icon: <StorefrontOutlined />, perm: null },
+      { to: '/payments', key: 'payments', icon: <PaymentsOutlined />, perm: null },
+    ],
+  },
+  {
+    titleKey: 'nav.groupSystem',
+    items: [{ to: '/settings', key: 'settings', icon: <SettingsOutlined />, perm: null }],
+  },
+];
+
 function NavContent() {
   const { t } = useTranslation();
   const theme = useTheme();
@@ -104,9 +121,10 @@ function NavContent() {
   const user = useAuthStore((s) => s.user);
   const c = theme.palette.custom;
 
-  const visible = GROUPS.map((group) => ({
+  const isAdmin = Boolean(user?.is_superadmin);
+  const visible = (isAdmin ? ADMIN_GROUPS : GROUPS).map((group) => ({
     ...group,
-    items: group.items.filter((item) => !item.perm || canAny(...item.perm)),
+    items: group.items.filter((item) => isAdmin || !item.perm || canAny(...item.perm)),
   })).filter((group) => group.items.length > 0);
 
   return (
@@ -131,10 +149,14 @@ function NavContent() {
         </Box>
         <Box sx={{ minWidth: 0 }}>
           <Typography sx={{ fontWeight: 700, fontSize: '0.98rem', lineHeight: 1.2 }} noWrap>
-            {store?.name || t('app.name')}
+            {isAdmin ? t('app.name') : store?.name || t('app.name')}
           </Typography>
           <Typography variant="caption" noWrap sx={{ display: 'block' }}>
-            {user?.is_owner ? t('auth.owner') : user?.role_title || t('team.worker')}
+            {user?.is_superadmin
+              ? t('stores.mainAdmin')
+              : user?.is_owner
+                ? t('auth.owner')
+                : user?.role_title || t('team.worker')}
           </Typography>
         </Box>
       </Box>
@@ -222,7 +244,7 @@ function NavContent() {
       </Box>
 
       {/* Tarif */}
-      {store && (
+      {store && !isAdmin && (
         <Box sx={{ p: 1.75, borderTop: `1px solid ${c.border}` }}>
           <Chip
             size="small"

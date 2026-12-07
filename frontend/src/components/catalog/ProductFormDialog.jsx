@@ -33,8 +33,13 @@ import { toast } from 'react-toastify';
 import { errorMessage, productApi } from '../../api';
 import { money } from '../../utils/format';
 import useAuthStore from '../../store/authStore';
+import useUiStore from '../../store/uiStore';
 
-const UNITS = ['dona', 'kg', 'litr', 'metr', 'quti', 'paket'];
+// Eski do'konlar uchun zaxira: `/auth/me` birliklarni bermasa.
+const FALLBACK_UNITS = ['dona', 'kg', 'litr', 'metr', 'quti', 'paket'].map((code) => ({
+  code,
+  fractional: ['kg', 'litr', 'metr'].includes(code),
+}));
 
 const EMPTY = {
   name: '',
@@ -65,6 +70,16 @@ export default function ProductFormDialog({ open, product, categories, onClose }
   const can = useAuthStore((s) => s.can);
   const showCost = can('can_view_purchase_price');
   const canChangePrice = can('can_change_price');
+  const lang = useUiStore((s) => s.lang);
+
+  // O'lchov birliklari do'kon turidan keladi (xozmak, oziq-ovqat,
+  // kiyim ...). Tahrirlanayotgan tovarning birligi ro'yxatda bo'lmasa
+  // (tur keyin o'zgargan) — u ham qo'shiladi, aks holda select bo'sh
+  // ko'rinib, saqlashda birlik yo'qolardi.
+  const storeUnits = useAuthStore((s) => s.store?.units);
+  const baseUnits = storeUnits?.length ? storeUnits : FALLBACK_UNITS;
+  const unitLabel = (u) =>
+    (lang === 'ru' ? u.label_ru : u.label_uz) || t(`units.${u.code}`, u.code);
 
   const isNew = !product?.id;
   const [form, setForm] = useState(EMPTY);
@@ -89,9 +104,23 @@ export default function ProductFormDialog({ open, product, categories, onClose }
         shop_discount_percent: Number(product.shop_discount_percent) || '',
       });
     } else {
-      setForm(EMPTY);
+      // Yangi tovar — do'kon turining birinchi (asosiy) birligi bilan.
+      const first = baseUnits[0];
+      setForm({ ...EMPTY, unit: first.code, allow_fractional: Boolean(first.fractional) });
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, product]);
+
+  const units = baseUnits.some((u) => u.code === form.unit)
+    ? baseUnits
+    : [...baseUnits, { code: form.unit, fractional: form.allow_fractional }];
+
+  // Birlik tanlanganda "kasrli miqdor" unga moslanadi (kg, metr — ha;
+  // dona, juft — yo'q). Keyin qo'lda o'zgartirish mumkin.
+  const changeUnit = (e) => {
+    const unit = units.find((u) => u.code === e.target.value);
+    setForm((f) => ({ ...f, unit: e.target.value, allow_fractional: Boolean(unit?.fractional) }));
+  };
 
   const set = (field) => (e) => {
     const value = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
@@ -189,9 +218,9 @@ export default function ProductFormDialog({ open, product, categories, onClose }
               ))}
             </TextField>
 
-            <TextField select label={t('product.unit')} value={form.unit} onChange={set('unit')} fullWidth>
-              {UNITS.map((u) => (
-                <MenuItem key={u} value={u}>{t(`units.${u}`)}</MenuItem>
+            <TextField select label={t('product.unit')} value={form.unit} onChange={changeUnit} fullWidth>
+              {units.map((u) => (
+                <MenuItem key={u.code} value={u.code}>{unitLabel(u)}</MenuItem>
               ))}
             </TextField>
           </Box>

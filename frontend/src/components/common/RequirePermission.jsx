@@ -15,14 +15,18 @@ import useAuthStore from '../../store/authStore';
  * Bu interfeys darajasidagi to'siq. Haqiqiy himoya serverda — bu yerdagi
  * tekshiruvni chetlab o'tgan so'rov ham 403 oladi.
  */
-export default function RequirePermission({ permissions = [], children }) {
+export default function RequirePermission({ permissions = [], superadmin = false, children }) {
   const { t } = useTranslation();
   const theme = useTheme();
   const navigate = useNavigate();
   const canAny = useAuthStore((s) => s.canAny);
+  const isSuperadmin = useAuthStore((s) => Boolean(s.user?.is_superadmin));
   const c = theme.palette.custom;
 
-  const allowed = permissions.length === 0 || canAny(...permissions);
+  // `superadmin` — asosiy admin sahifasi: oddiy ega ham kira olmaydi.
+  const allowed = superadmin
+    ? isSuperadmin
+    : permissions.length === 0 || canAny(...permissions);
   if (allowed) return children;
 
   return (

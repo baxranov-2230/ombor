@@ -10,7 +10,9 @@ import {
   Inventory2Outlined,
   MenuRounded,
   PointOfSaleOutlined,
+  PaymentsOutlined,
   ReceiptLongOutlined,
+  StorefrontOutlined,
 } from '@mui/icons-material';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -27,11 +29,19 @@ export default function BottomNav() {
   const can = useAuthStore((s) => s.can);
   const c = theme.palette.custom;
 
-  const items = [
-    can('can_sell') && { to: '/', key: 'sale', icon: <PointOfSaleOutlined /> },
-    { to: '/products', key: 'products', icon: <Inventory2Outlined /> },
-    can('can_view_history') && { to: '/history', key: 'history', icon: <ReceiptLongOutlined /> },
-  ].filter(Boolean);
+  const isAdmin = useAuthStore((s) => Boolean(s.user?.is_superadmin));
+
+  const items = (isAdmin
+    ? [
+        { to: '/stores', key: 'stores', icon: <StorefrontOutlined /> },
+        { to: '/payments', key: 'payments', icon: <PaymentsOutlined /> },
+      ]
+    : [
+        can('can_sell') && { to: '/', key: 'sale', icon: <PointOfSaleOutlined /> },
+        { to: '/products', key: 'products', icon: <Inventory2Outlined /> },
+        can('can_view_history') && { to: '/history', key: 'history', icon: <ReceiptLongOutlined /> },
+      ]
+  ).filter(Boolean);
 
   return (
     <Paper

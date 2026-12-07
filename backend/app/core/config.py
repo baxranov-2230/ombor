@@ -95,6 +95,9 @@ class Settings(BaseSettings):
     FREE_PLAN_MAX_PRODUCTS: int = 300
     # Sinov muddati (kun) — yangi do'kon ro'yxatdan o'tganda beriladi.
     TRIAL_DAYS: int = 14
+    # Premium tarifning bir oylik narxi (so'm). Admin to'lov belgilaganda
+    # summa shu bo'yicha taklif qilinadi, lekin qo'lda o'zgartirsa bo'ladi.
+    PREMIUM_MONTHLY_PRICE: int = 150000
 
     class Config:
         case_sensitive = True

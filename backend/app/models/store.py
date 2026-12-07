@@ -37,6 +37,19 @@ class Store(Base, TimestampMixin):
     id: Mapped[int] = mapped_column(primary_key=True, index=True)
     name: Mapped[str] = mapped_column(String(200), nullable=False)
 
+    # --- Tur va ierarxiya ---
+    # Do'kon turi ("household", "grocery", "clothing" ...). Boshlang'ich
+    # kategoriyalar va tovar formasidagi o'lchov birliklari shundan
+    # kelib chiqadi. Ro'yxat: `app/core/store_types.py`.
+    store_type: Mapped[str] = mapped_column(
+        String(32), default="general", server_default="general", nullable=False
+    )
+    # Quyi do'kon bo'lsa — uni yaratgan asosiy do'kon. NULL — mustaqil
+    # (asosiy) do'kon. Asosiy do'kon o'chsa quyi do'konlar qoladi.
+    parent_id: Mapped[Optional[int]] = mapped_column(
+        ForeignKey("stores.id", ondelete="SET NULL"), index=True
+    )
+
     # --- Aloqa ---
     phone: Mapped[Optional[str]] = mapped_column(String(32))
     address: Mapped[Optional[str]] = mapped_column(String(300))

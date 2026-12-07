@@ -124,6 +124,8 @@ export default function TopBar() {
   const { data: notifications } = useQuery({
     queryKey: ['notifications', 'unread'],
     queryFn: () => settingsApi.notifications({ only_unread: true, size: 1 }),
+    // Adminda do'kon bildirishnomalari yo'q.
+    enabled: !user?.is_superadmin,
     // Yangi buyurtma va tugagan tovar haqidagi xabar kechikmasligi
     // kerak, lekin har soniya so'rash ham ortiqcha.
     refetchInterval: 60_000,
@@ -166,7 +168,7 @@ export default function TopBar() {
 
         <Box sx={{ minWidth: 0, flexGrow: 1 }}>
           <Typography sx={{ fontWeight: 700, fontSize: '1rem' }} noWrap>
-            {store?.name}
+            {user?.is_superadmin ? t('stores.panelTitle') : store?.name}
           </Typography>
           {!isMobile && (
             <Typography variant="caption" noWrap sx={{ display: 'block' }}>
@@ -190,11 +192,13 @@ export default function TopBar() {
           </IconButton>
         </Tooltip>
 
-        <IconButton sx={{ color: c.textMuted }} onClick={() => navigate('/dashboard')}>
-          <Badge badgeContent={unread} color="error" max={99}>
-            <NotificationsNoneRounded fontSize="small" />
-          </Badge>
-        </IconButton>
+        {!user?.is_superadmin && (
+          <IconButton sx={{ color: c.textMuted }} onClick={() => navigate('/dashboard')}>
+            <Badge badgeContent={unread} color="error" max={99}>
+              <NotificationsNoneRounded fontSize="small" />
+            </Badge>
+          </IconButton>
+        )}
 
         <Tooltip title="Yangilash">
           <IconButton onClick={() => window.location.reload()} sx={{ color: c.textMuted }}>

@@ -13,6 +13,7 @@ from app.api import deps
 from app.core.config import settings
 from app.core.jwt import TOKEN_TYPE_REFRESH, decode_token
 from app.core.permissions import default_permissions, normalize_permissions
+from app.core.store_types import get_store_type, serialize_unit, units_for
 from app.core.security import (
     generate_referral_code,
     get_password_hash,
@@ -432,12 +433,14 @@ async def read_me(user: deps.CurrentUser):
     bo'yicha hamma ekranni ochadi, va "egaga qaysi ruxsat berilgan"
     degan savol umuman tug'ilmaydi.
     """
+    store_type = get_store_type(user.store.store_type)
     return CurrentUserSchema(
         id=user.id,
         full_name=user.full_name,
         email=user.email,
         phone=user.phone,
         is_owner=user.is_owner,
+        is_superadmin=user.is_superadmin,
         role_title=user.role_title,
         language=user.language,
         theme=user.theme,
@@ -454,5 +457,9 @@ async def read_me(user: deps.CurrentUser):
             plan_expires_at=user.store.plan_expires_at,
             is_premium=user.store.is_premium,
             shop_enabled=user.store.shop_enabled,
+            store_type=store_type.code,
+            store_type_label=store_type.label_uz,
+            parent_id=user.store.parent_id,
+            units=[serialize_unit(u) for u in units_for(store_type.code)],
         ),
     )

@@ -1,6 +1,7 @@
 from fastapi import APIRouter
 
 from app.api.v1.endpoints import (
+    admin,
     auth,
     categories,
     customers,
@@ -56,3 +57,6 @@ api_router.include_router(orders.public_router, prefix="/shop", tags=["shop-publ
 api_router.include_router(team.router, prefix="/team", tags=["team"])
 api_router.include_router(settings_api.router, prefix="/settings", tags=["settings"])
 api_router.include_router(imports.router, prefix="/import", tags=["import"])
+
+# --- Asosiy admin: quyi do'konlar ---
+api_router.include_router(admin.router, prefix="/admin", tags=["admin"])
