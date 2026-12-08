@@ -66,7 +66,11 @@
     "groupMoney": "Moliya",
     "groupSystem": "Tizim",
     "payments": "To'lovlar",
-    "groupAdmin": "Boshqaruv"
+    "groupAdmin": "Boshqaruv",
+    "today": "Bugun",
+    "receipts": "Cheklar",
+    "debtors": "Qarzdorlar",
+    "returnAction": "Qaytarish"
   },
   "sale": {
     "cart": "Savat",
@@ -128,25 +132,6 @@
         "network": "Ovozni tanish uchun internet kerak",
         "language": "Bu til tanilmaydi — boshqa tilni tanlang (UZ / RU)",
         "generic": "Ovozni tanib bo'lmadi, qaytadan urinib ko'ring"
-      },
-      "batch": {
-        "start": "Ro'yxatni aytish",
-        "hint": "bir nechta tovarni ketma-ket ayting — bosing yoki F4 ni bosib turing",
-        "listening": "Ro'yxatni ayting…",
-        "example": "Masalan: «ikkita ruchka, uchta daftar va bitta o'chirg'ich»",
-        "stopHint": "Tugatish — yana bosing yoki jim turing",
-        "added": "{{count}} xil tovar qo'shildi",
-        "nothing": "Aytilgan matndan tovar ajratib bo'lmadi",
-        "reviewTitle": "Aniqlashtirish",
-        "summary": "Qo'shildi: {{added}} · aniqlashtirish kerak: {{pending}}",
-        "choose": "Bir nechta o'xshash tovar — keraklisini tanlang",
-        "notFound": "Topilmadi",
-        "maybe": "Balki shulardan biri:",
-        "skip": "O'tkazib yuborish",
-        "skipped": "O'tkazib yuborildi",
-        "addedOne": "Qo'shildi",
-        "done": "Tayyor",
-        "keysHint": "1–9 — belgilangan qatorda tanlash, 0 — o'tkazib yuborish"
       }
     }
   },

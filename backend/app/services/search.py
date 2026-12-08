@@ -25,7 +25,13 @@ from typing import Optional
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.search_text import prepare_query, split_phrases, token_score
+from app.core.search_text import (
+    build_search_text,
+    covers_name,
+    prepare_query,
+    split_phrases,
+    token_score,
+)
 from app.models.catalog import Product
 
 # Bundan past moslik — tasodifiy o'xshashlik, natijaga kirmaydi.
@@ -89,7 +95,7 @@ async def _search_one(
     if not query:
         return SearchResult(transcript, query, quantity, "none", [])
     hits = await _find(db, store_id, query, limit, MIN_SCORE)
-    return SearchResult(transcript, query, quantity, _decide(hits), hits)
+    return SearchResult(transcript, query, quantity, _decide(query, hits), hits)
 
 
 async def _find(
@@ -244,11 +250,20 @@ def _should_merge(left: SearchResult, right: SearchResult, merged: SearchResult)
     return bool(merged.hits) and merged.top_score >= best - MERGE_TOLERANCE
 
 
-def _decide(hits: list[tuple[Product, float]]) -> str:
+def _decide(query: str, hits: list[tuple[Product, float]]) -> str:
     if not hits:
         return "none"
     top = hits[0][1]
-    close = [s for _, s in hits if top - s < AMBIGUITY_GAP]
-    if len(close) == 1 and top >= AUTO_SCORE:
+    if top < AUTO_SCORE:
+        return "multiple"
+    close = [p for p, s in hits if top - s < AMBIGUITY_GAP]
+    if len(close) == 1:
+        return "single"
+    # Bir nechta yaqin natija, lekin so'rov ulardan FAQAT birining nomini
+    # to'liq aytgan: «dazmol» → «Dazmol», «Dazmol taxtasi» emas. U
+    # ro'yxatda birinchi turgan bo'lsa (teng bahoda nomi qisqasi oldinda) —
+    # tanlash oynasisiz qo'shiladi.
+    full = [p for p in close if covers_name(query, build_search_text(p.name))]
+    if len(full) == 1 and full[0] is hits[0][0]:
         return "single"
     return "multiple"

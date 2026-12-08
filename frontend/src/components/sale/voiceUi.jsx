@@ -1,10 +1,9 @@
 /**
  * Ovozli kiritishning umumiy ko'rinishi: mikrofon tugmasi va holat paneli.
  *
- * Bittalik qidiruv (`VoiceSearch`) ham, ro'yxatni aytish (`VoiceBatch`)
- * ham shularni ishlatadi — kassir ikkala rejimda bir xil signallarni
- * ko'radi: qizil pulsatsiya — tinglayapti, aylana — qidiryapti, yashil
- * belgi — qo'shildi, silkinish — xato.
+ * Ovozli qidiruv (`VoiceSearch`) shularni ishlatadi. Signallar: qizil
+ * pulsatsiya — tinglayapti, aylana — qidiryapti, yashil belgi —
+ * qo'shildi, silkinish — xato.
  */
 import {
   Box,

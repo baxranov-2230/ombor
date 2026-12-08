@@ -5,7 +5,7 @@
  * narxda olinadi va bir tovarni ikki marta qaytarib olishning oldi
  * olinadi. Har bir satrda "qancha qaytarish mumkin" ko'rsatiladi.
  */
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Box, Button, Chip, Dialog, DialogActions, DialogContent, DialogTitle,
   FormControlLabel, MenuItem, Paper, Switch, Table, TableBody, TableCell,
@@ -13,6 +13,7 @@ import {
 } from '@mui/material';
 import { AddRounded, SearchRounded } from '@mui/icons-material';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 
@@ -79,6 +80,23 @@ export default function ReturnsPage() {
     onSuccess: () => { toast.success(t('common.success')); setCanceling(null); invalidate(); },
     onError: (err) => toast.error(errorMessage(err)),
   });
+
+  // Savdo tarixidagi "Qaytarish" tugmasi `?receipt=` bilan keladi:
+  // oynani ochib, chekni darhol topamiz. Parametr keyin olib tashlanadi —
+  // aks holda sahifa yangilanganda oyna yana ochilib qolardi.
+  const [params, setParams] = useSearchParams();
+  const handledReceipt = useRef(null);
+  useEffect(() => {
+    const no = params.get('receipt');
+    if (!no || handledReceipt.current === no) return;
+    handledReceipt.current = no;
+    setReceiptNo(no);
+    setCreating(true);
+    findMutation.mutate(no);
+    const next = new URLSearchParams(params);
+    next.delete('receipt');
+    setParams(next, { replace: true });
+  }, [params, setParams, findMutation]);
 
   const closeCreate = () => {
     setCreating(false); setSale(null); setReceiptNo(''); setPicked({}); setReason('');

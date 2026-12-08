@@ -487,22 +487,98 @@ def _format_number(value: Decimal) -> str:
     return format(value.normalize(), "f")
 
 
+# So'z o'xshashligi shundan past bo'lsa — bu boshqa so'z, imlo xatosi emas
+# («ahlat» va «chelak» ≈ 0.7). Bunday so'z bahoga kam hissa qo'shadi:
+# aks holda so'rovning yarmigagina mos tovar («Chelak plastik» — «axlat
+# chelak» so'roviga) to'liq mos tovarga («Axlat chelagi») juda yaqin turib,
+# keraksiz tanlash oynasini chiqarardi.
+WEAK_WORD = 0.8
+WEAK_WORD_FACTOR = 0.6
+
+# O'zbekcha so'z o'zgartiruvchi qo'shimchalar — uzunidan qisqasiga.
+# STT ham, tovar nomi ham so'zni qo'shimcha bilan yozadi: «chelagi»,
+# «qaychisi», «paketi», «vositasi». Taqqoslashda ildiz ishlatiladi.
+_SUFFIXES = ("larni", "lari", "lar", "ning", "dan", "ni", "si", "ga", "da", "i")
+# Ildizdan qisqa so'zga tegilmaydi: «olti», «choy» kabi so'zlar buzilmasin.
+_MIN_STEM = 4
+
+
+def _stem(token: str) -> str:
+    """
+    So'zning ildizi: bitta qo'shimcha olinadi, oxirgi «g» → «k».
+
+    «chelagi» → «chelak», «qaychisi» → «kaychi», «paketi» → «paket».
+    O'zbek tilida «k» unli bilan boshlangan qo'shimchadan oldin «g» ga
+    aylanadi (chelak → chelagi, qopqoq → qopqog'i), shuning uchun
+    qo'shimcha olingach u qaytariladi.
+    """
+    if token.isdigit():
+        return token
+    for suffix in _SUFFIXES:
+        if token.endswith(suffix) and len(token) - len(suffix) >= _MIN_STEM:
+            token = token[: -len(suffix)]
+            if token.endswith("g"):
+                token = token[:-1] + "k"
+            break
+    return token
+
+
+def _word_similarity(a: str, b: str) -> float:
+    """Ikki so'z o'xshashligi: asl shaklda yoki ildiz bo'yicha — qaysi biri yuqori."""
+    return max(_jaro_winkler(a, b), _jaro_winkler(_stem(a), _stem(b)))
+
+
 def token_score(query: str, text: str) -> float:
     """
     So'z darajasidagi moslik (0..1): so'rovdagi har bir so'zga tovar
-    matnidagi eng o'xshash so'z topiladi (Jaro–Winkler), natija so'z
-    uzunligi bo'yicha o'rtacha.
+    matnidagi eng o'xshash so'z topiladi (Jaro–Winkler, ildiz bo'yicha
+    ham), natija so'z uzunligi bo'yicha o'rtacha.
 
     Trigram bahosini to'ldiradi: «rochka» trigramlari «bulochka» ning
     oxiriga «ruchka» dan yaxshiroq mos tushadi, Jaro–Winkler esa so'z
     boshidagi moslikni qadrlaydi va «ruchka» ni oldinga chiqaradi.
+
+    STT so'zlarni ko'pincha yopishtirib yozadi: «axlat chelak» →
+    «axlatchilak». Shuning uchun bo'shliqsiz so'rov bo'shliqsiz tovar
+    nomi bilan ham taqqoslanadi va yuqorirog'i olinadi.
     """
     q_tokens = query.split()
-    t_tokens = set(text.split())
+    t_tokens = text.split()
     if not q_tokens or not t_tokens:
         return 0.0
-    total = sum(len(q) * max(_jaro_winkler(q, t) for t in t_tokens) for q in q_tokens)
-    return total / sum(len(q) for q in q_tokens)
+    t_set = set(t_tokens)
+
+    total = 0.0
+    for q in q_tokens:
+        best = max(_word_similarity(q, t) for t in t_set)
+        if best < WEAK_WORD:
+            best *= WEAK_WORD_FACTOR
+        total += len(q) * best
+    per_word = total / sum(len(q) for q in q_tokens)
+
+    # Yopishgan so'zlar: so'rov tovar nomining boshidagi bir necha
+    # so'zini qamrab olgan bo'lishi mumkin — shuncha so'z bilan solishtiramiz.
+    glued_query = "".join(q_tokens)
+    glued = 0.0
+    if len(q_tokens) < len(t_tokens) or len(q_tokens) == 1:
+        for n in range(2, min(len(t_tokens), 4) + 1):
+            glued = max(glued, _jaro_winkler(glued_query, "".join(t_tokens[:n])))
+    return max(per_word, glued)
+
+
+def covers_name(query: str, name_text: str) -> bool:
+    """
+    So'rov tovar NOMINING barcha so'zlarini o'z ichiga oladimi.
+
+    «dazmol» → «Dazmol» uchun ha, «Dazmol taxtasi» uchun yo'q. Ikkala tovar
+    bir xil baho olganda shu tanlash oynasisiz qaror qilishga yordam beradi:
+    kassir nomni to'liq aytgan bo'lsa — aynan o'sha tovar kerak.
+    """
+    q_tokens = query.split()
+    n_tokens = name_text.split()
+    if not q_tokens or not n_tokens:
+        return False
+    return all(max(_word_similarity(n, q) for q in q_tokens) >= 0.92 for n in n_tokens)
 
 
 def _jaro_winkler(a: str, b: str) -> float:

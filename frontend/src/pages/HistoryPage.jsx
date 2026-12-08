@@ -24,6 +24,7 @@ import {
   useTheme,
 } from '@mui/material';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useNavigate } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 
@@ -48,6 +49,8 @@ export default function HistoryPage() {
   const store = useAuthStore((s) => s.store);
   const can = useAuthStore((s) => s.can);
   const canCancel = can('can_manage_sales') || can('can_cancel');
+  const canReturn = can('can_manage_returns');
+  const navigate = useNavigate();
 
   const today = isoDate(new Date());
   const [dateFrom, setDateFrom] = useState(today);
@@ -157,7 +160,21 @@ export default function HistoryPage() {
                     <TableCell align="right" className="num" sx={{ fontWeight: 700 }}>
                       {money(sale.total)}
                     </TableCell>
-                    <TableCell align="right">
+                    <TableCell align="right" sx={{ whiteSpace: 'nowrap' }}>
+                      {/* Qaytarish shu chekning o'zidan boshlanadi: chek raqami
+                          Qaytarishlar yorlig'iga uzatiladi va u yerda chek
+                          avtomatik topiladi — kassir raqamni qayta yozmaydi. */}
+                      {canReturn && !sale.is_canceled && (
+                        <Button
+                          size="small"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            navigate(`/history?tab=returns&receipt=${sale.receipt_no}`);
+                          }}
+                        >
+                          {t('nav.returnAction')}
+                        </Button>
+                      )}
                       {canCancel && !sale.is_canceled && (
                         <Button
                           size="small"

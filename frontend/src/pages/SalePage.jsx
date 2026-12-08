@@ -19,7 +19,6 @@ import {
   IconButton,
   InputAdornment,
   Paper,
-  Stack,
   TextField,
   Tooltip,
   Typography,
@@ -42,8 +41,8 @@ import CartPanel from '../components/sale/CartPanel';
 import HeldCartsDialog from '../components/sale/HeldCartsDialog';
 import PaymentDialog from '../components/sale/PaymentDialog';
 import ProductGrid from '../components/sale/ProductGrid';
+import ScrollRow from '../components/common/ScrollRow';
 import ReceiptDialog from '../components/sale/ReceiptDialog';
-import VoiceBatch from '../components/sale/VoiceBatch';
 import VoiceSearch from '../components/sale/VoiceSearch';
 import useAuthStore from '../store/authStore';
 import useCartStore from '../store/cartStore';
@@ -167,39 +166,43 @@ export default function SalePage() {
   const totals = cart.totals();
 
   // --- Kategoriya chiplari ---
+  // Bosilgan chip qisman yashiringan bo'lsa — to'liq ko'rinadigan qilib siljitamiz.
+  const pickCategory = (id) => (event) => {
+    setCategoryId(id);
+    event.currentTarget.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' });
+  };
+
+  // Sig'maganlari o'ngga siljiydi; `ScrollRow` davomi borligini strelka
+  // va xira chet bilan ko'rsatadi.
   const chips = (
-    <Stack
-      direction="row"
-      spacing={1}
+    <ScrollRow
       sx={{
-        overflowX: 'auto',
-        pb: 1,
-        // Chiplar qatori telefonda gorizontal siljiydi; skrollbar
-        // ko'rinmasin, bu vizual shovqin.
-        '&::-webkit-scrollbar': { display: 'none' },
-        scrollbarWidth: 'none',
+        // Ustun balandligi cheklangan flex: shrink bo'lsa chiplar
+        // tepadan-pastdan qisilib, kesilib qolardi.
+        flexShrink: 0,
+        mb: 0.5,
       }}
     >
       <Chip
         label={t('sale.all')}
-        onClick={() => setCategoryId('all')}
+        onClick={pickCategory('all')}
         sx={chipSx(categoryId === 'all', c.accent, c)}
       />
       <Chip
         icon={<StarRounded sx={{ fontSize: 16 }} />}
         label={t('sale.favorites')}
-        onClick={() => setCategoryId('fav')}
+        onClick={pickCategory('fav')}
         sx={chipSx(categoryId === 'fav', c.warn, c)}
       />
       {categories.map((cat) => (
         <Chip
           key={cat.id}
           label={cat.name}
-          onClick={() => setCategoryId(cat.id)}
+          onClick={pickCategory(cat.id)}
           sx={chipSx(categoryId === cat.id, cat.color || colorForName(cat.name), c)}
         />
       ))}
-    </Stack>
+    </ScrollRow>
   );
 
   return (
@@ -246,11 +249,10 @@ export default function SalePage() {
                   </IconButton>
                 )}
                 <VoiceSearch ref={voiceRef} onTextAdded={() => setSearch('')} />
-                <VoiceBatch />
               </InputAdornment>
             ),
           }}
-          sx={{ mb: 1.5 }}
+          sx={{ mb: 1.5, flexShrink: 0 }}
         />
 
         {chips}

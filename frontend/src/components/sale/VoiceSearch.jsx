@@ -29,6 +29,10 @@ import { MicButton, VoiceStatusPopper, fitQty } from './voiceUi';
 // Bosib turib gapirish tugmasi. F2 brauzerda hech narsaga band emas va
 // kassa klaviaturasida qo'l ostida.
 const HOTKEY = 'F2';
+// F2 qo'yib yuborilgach tinglash shuncha vaqt davom etadi. Kassir tugmani
+// odatda oxirgi so'z bilan BIR VAQTDA qo'yadi — darhol to'xtatilsa so'z
+// oxiri kesilib qolardi («lampochka» → «lamq»).
+const RELEASE_GRACE_MS = 600;
 
 /**
  * `ref.submitText(text)` — qidiruv satriga YOZILGAN matn uchun xuddi shu oqim
@@ -141,19 +145,23 @@ const VoiceSearch = forwardRef(function VoiceSearch({ onTextAdded }, ref) {
   beginRef.current = begin;
   const { stop } = speech;
   useEffect(() => {
+    let releaseTimer = null;
     function down(event) {
       if (event.key !== HOTKEY || event.repeat) return;
       event.preventDefault();
+      clearTimeout(releaseTimer);
       beginRef.current();
     }
     function up(event) {
       if (event.key !== HOTKEY) return;
       event.preventDefault();
-      stop();
+      clearTimeout(releaseTimer);
+      releaseTimer = setTimeout(stop, RELEASE_GRACE_MS);
     }
     window.addEventListener('keydown', down);
     window.addEventListener('keyup', up);
     return () => {
+      clearTimeout(releaseTimer);
       window.removeEventListener('keydown', down);
       window.removeEventListener('keyup', up);
     };

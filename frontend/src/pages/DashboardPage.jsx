@@ -248,14 +248,14 @@ export default function DashboardPage() {
       icon: <AssessmentOutlined />,
       label: t('nav.stats'),
       sub: 'Tahlil va hisobotlar',
-      to: '/stats',
+      to: '/dashboard?tab=stats',
       color: c.accent,
     },
     {
       icon: <MenuBookOutlined />,
       label: t('nav.debts'),
       sub: 'Nasiyalar va to‘lovlar',
-      to: '/debts',
+      to: '/customers?tab=debts',
       color: c.danger,
     },
   ].filter(Boolean);
@@ -511,7 +511,7 @@ export default function DashboardPage() {
             unit={store?.currency}
             icon={<MenuBookOutlined />}
             color={c.warn}
-            onClick={() => navigate('/debts')}
+            onClick={() => navigate('/customers?tab=debts')}
             animationDelay={150}
           />
         </Grid>
@@ -1133,7 +1133,7 @@ export default function DashboardPage() {
             <Button
               fullWidth
               size="small"
-              onClick={() => navigate('/stats')}
+              onClick={() => navigate('/dashboard?tab=stats')}
               endIcon={<ArrowForwardRounded sx={{ fontSize: 16 }} />}
               sx={{
                 mt: 2,

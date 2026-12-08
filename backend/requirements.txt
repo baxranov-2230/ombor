@@ -3,7 +3,7 @@ fastapi[all]
 uvicorn[standard]
 
 # --- Ma'lumotlar bazasi ---
-sqlalchemy
+sqlalchemy[asyncio]
 asyncpg
 alembic
 # Alembic migratsiyalari sinxron drayverda ishlaydi (env.py da async engine

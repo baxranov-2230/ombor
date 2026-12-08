@@ -23,22 +23,16 @@ import {
   useTheme,
 } from '@mui/material';
 import {
-  AssessmentOutlined,
-  CategoryOutlined,
-  DevicesOutlined,
+  FactCheckOutlined,
   Inventory2Outlined,
   LocalShippingOutlined,
-  MenuBookOutlined,
   MoneyOffOutlined,
   PeopleAltOutlined,
   PointOfSaleOutlined,
-  QrCodeOutlined,
   ReceiptLongOutlined,
   SettingsOutlined,
   ShoppingBagOutlined,
   SpaceDashboardOutlined,
-  SwapHorizOutlined,
-  SystemUpdateAltOutlined,
   VpnKeyOutlined,
   WarehouseOutlined,
   DeleteSweepOutlined,
@@ -55,16 +49,23 @@ export const SIDENAV_WIDTH = 252;
 
 // Menyu tuzilishi. `perm` — bo'limni ko'rsatish uchun kerakli ruxsat
 // (bittasi yetarli). `null` — hammaga ko'rinadi.
+//
+// Bog'liq bo'limlar bitta bandga jamlangan, ular sahifa ichida yorliq
+// bo'lib ochiladi (qarang: router/index.jsx):
+//   Bosh sahifa  — bugungi holat + Statistika
+//   Savdo tarixi — cheklar + Qaytarishlar
+//   Tovarlar     — ro'yxat + Kategoriyalar + Yorliqlar + Excel import
+//   Mijozlar     — ro'yxat + Qarzdorlar
+// Shuning uchun bu bandlarning ruxsati — yorliqlar ruxsatlarining
+// birlashmasi: birorta yorliqqa ruxsat bo'lsa, band ko'rinadi.
+const DASHBOARD_ITEM = { to: '/dashboard', key: 'dashboard', icon: <SpaceDashboardOutlined />, perm: null };
+
 const GROUPS = [
   {
     titleKey: 'nav.groupSale',
     items: [
       { to: '/', key: 'sale', icon: <PointOfSaleOutlined />, perm: ['can_sell'], exact: true },
-      { to: '/dashboard', key: 'dashboard', icon: <SpaceDashboardOutlined />, perm: null },
-      { to: '/stats', key: 'stats', icon: <AssessmentOutlined />, perm: ['can_view_statistics'] },
-      { to: '/history', key: 'history', icon: <ReceiptLongOutlined />, perm: ['can_view_history'] },
-      { to: '/debts', key: 'debts', icon: <MenuBookOutlined />, perm: ['can_sell_debt', 'can_view_history'] },
-      { to: '/returns', key: 'returns', icon: <SwapHorizOutlined />, perm: ['can_manage_returns'] },
+      { to: '/history', key: 'history', icon: <ReceiptLongOutlined />, perm: ['can_view_history', 'can_manage_returns'] },
       { to: '/orders', key: 'orders', icon: <ShoppingBagOutlined />, perm: ['can_online_shop'] },
     ],
   },
@@ -72,18 +73,23 @@ const GROUPS = [
     titleKey: 'nav.groupStock',
     items: [
       { to: '/products', key: 'products', icon: <Inventory2Outlined />, perm: null },
-      { to: '/categories', key: 'categories', icon: <CategoryOutlined />, perm: ['can_manage_categories'] },
       { to: '/stock-in', key: 'stockin', icon: <WarehouseOutlined />, perm: ['can_stock_in'] },
+      // Yetkazib beruvchilar kirim bilan birga ishlatiladi (ruxsati ham
+      // bir xil), shuning uchun Moliyadan shu yerga ko'chirildi.
+      { to: '/suppliers', key: 'suppliers', icon: <LocalShippingOutlined />, perm: ['can_stock_in'] },
       { to: '/write-offs', key: 'writeoff', icon: <DeleteSweepOutlined />, perm: ['can_stock_in'] },
-      { to: '/audits', key: 'audit', icon: <QrCodeOutlined />, perm: ['can_inventory'] },
-      { to: '/labels', key: 'labels', icon: <QrCodeOutlined />, perm: ['can_manage_products'] },
+      { to: '/audits', key: 'audit', icon: <FactCheckOutlined />, perm: ['can_inventory'] },
     ],
   },
   {
     titleKey: 'nav.groupMoney',
     items: [
-      { to: '/customers', key: 'customers', icon: <PeopleAltOutlined />, perm: ['can_manage_customers', 'can_sell_debt'] },
-      { to: '/suppliers', key: 'suppliers', icon: <LocalShippingOutlined />, perm: ['can_stock_in'] },
+      {
+        to: '/customers',
+        key: 'customers',
+        icon: <PeopleAltOutlined />,
+        perm: ['can_manage_customers', 'can_sell_debt', 'can_view_history'],
+      },
       { to: '/expenses', key: 'expenses', icon: <MoneyOffOutlined />, perm: ['can_manage_expenses'] },
     ],
   },
@@ -91,11 +97,24 @@ const GROUPS = [
     titleKey: 'nav.groupSystem',
     items: [
       { to: '/team', key: 'team', icon: <VpnKeyOutlined />, perm: ['can_manage_users'] },
-      { to: '/import', key: 'import', icon: <SystemUpdateAltOutlined />, perm: ['can_add_product', 'can_manage_products'] },
       { to: '/settings', key: 'settings', icon: <SettingsOutlined />, perm: null },
     ],
   },
 ];
+
+/**
+ * Do'kon foydalanuvchisi menyusi.
+ *
+ * Ega uchun Bosh sahifa eng tepada, guruhsiz turadi — u kunni shu
+ * yerdan boshlaydi. Kassir esa kunni kassada boshlaydi, shuning uchun
+ * unda Bosh sahifa Savdo guruhida, Kassadan keyin turadi.
+ */
+function storeGroups(isOwner) {
+  if (isOwner) return [{ titleKey: null, items: [DASHBOARD_ITEM] }, ...GROUPS];
+  return GROUPS.map((group, i) =>
+    i === 0 ? { ...group, items: [group.items[0], DASHBOARD_ITEM, ...group.items.slice(1)] } : group,
+  );
+}
 
 // Asosiy admin menyusi — boshqa hech narsa ko'rinmaydi.
 const ADMIN_GROUPS = [
@@ -122,7 +141,7 @@ function NavContent() {
   const c = theme.palette.custom;
 
   const isAdmin = Boolean(user?.is_superadmin);
-  const visible = (isAdmin ? ADMIN_GROUPS : GROUPS).map((group) => ({
+  const visible = (isAdmin ? ADMIN_GROUPS : storeGroups(Boolean(user?.is_owner))).map((group) => ({
     ...group,
     items: group.items.filter((item) => isAdmin || !item.perm || canAny(...item.perm)),
   })).filter((group) => group.items.length > 0);
@@ -166,24 +185,26 @@ function NavContent() {
       {/* Bo'limlar */}
       <Box sx={{ flexGrow: 1, overflowY: 'auto', py: 1 }}>
         {visible.map((group) => (
-          <Box key={group.titleKey} sx={{ mb: 0.5 }}>
-            <Typography
-              variant="caption"
-              sx={{
-                px: 2.5,
-                pt: 1.5,
-                pb: 0.75,
-                display: 'block',
-                fontSize: '0.68rem',
-                fontWeight: 700,
-                letterSpacing: '0.08em',
-                textTransform: 'uppercase',
-                color: c.textMuted,
-                opacity: 0.75,
-              }}
-            >
-              {t(group.titleKey)}
-            </Typography>
+          <Box key={group.titleKey || 'top'} sx={{ mb: 0.5, pt: group.titleKey ? 0 : 0.75 }}>
+            {group.titleKey && (
+              <Typography
+                variant="caption"
+                sx={{
+                  px: 2.5,
+                  pt: 1.5,
+                  pb: 0.75,
+                  display: 'block',
+                  fontSize: '0.68rem',
+                  fontWeight: 700,
+                  letterSpacing: '0.08em',
+                  textTransform: 'uppercase',
+                  color: c.textMuted,
+                  opacity: 0.75,
+                }}
+              >
+                {t(group.titleKey)}
+              </Typography>
+            )}
 
             <List disablePadding sx={{ px: 1.25 }}>
               {group.items.map((item) => {

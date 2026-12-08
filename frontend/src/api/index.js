@@ -33,7 +33,6 @@ export const productApi = {
   // Ovozli qidiruv: { transcripts: [...] } → { match, quantity, items }
   smartSearch: (data) => unwrap(api.post('/products/smart-search', data)),
   // Ro'yxatni aytish: { transcripts: [...] } → { results: [{ status, quantity, items }] }
-  voiceBatchSearch: (data) => unwrap(api.post('/products/voice-batch-search', data)),
   create: (data) => unwrap(api.post('/products', data)),
   update: (id, data) => unwrap(api.patch(`/products/${id}`, data)),
   toggleFavorite: (id) => unwrap(api.post(`/products/${id}/favorite`)),
